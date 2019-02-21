@@ -106,16 +106,17 @@ classif_first_rept=hclust(dist(pca_first_rept$scores[,1:2]))
 plot(classif_first_rept,labels=names(Species_year)[which(ord.species=="REPT")])
 
 ### Figure 2 ###
+source("eval.ope.R")
 par(mfrow=c(2,1))
-mean_first=mean.fd(fda_first)
+mean_first=mean.fd(fda_first_rept)
 plot(interval,eval.fd(interval,mean_first),type="l",xlab="Years",ylab="Julian date",bty="l",las=1,lwd=2)
 mtext(text="(a)",font=2,at=1980,line=2)
 
-sd_first=sd.fd(fda_first)
+sd_first=sd.fd(fda_first_rept)
 plot(interval,eval.fd(interval,sd_first),type="l",xlab="Years",ylab="Deviation (days)",bty="l",las=1,lwd=2)
 mtext(text="(b)",font=2,at=1980,line=2)
 
-ope_cor_first=eval.ope(interval,myb,fda_first$coef,cor=TRUE)
+ope_cor_first=eval.ope(interval,myb,fda_first_rept$coef,cor=TRUE)
 contourplot(ope_cor_first)
 
 
