@@ -4,6 +4,7 @@
 
 ## Packages ##
 require(fda)
+require(lattice)
 
 ## Data ##
 setwd("D:/PROJETS/PROJET_CIRCE/MS_BBS_shape_of_trends/functional_data_analysis/data")
@@ -68,15 +69,15 @@ points(interval,mat_eval[,nc],type="l",col="red")
 dev.off()
 
 #### ACP des courbes ####
-pca_first_tot=pca.fd(fda_first_tot,nharm=5) # nharm = 5, 5 composantes principales, ACP toutes les espèces
+pca_first_rept=pca.fd(fda_first_rept,nharm=5) # nharm = 5, 5 composantes principales, ACP toutes les espèces
 
-plot(pca_first$scores,col=as.numeric(factor(ord.species)),pch=21,bg=as.numeric(factor(ord.species)),type="n")
-text(pca_first$scores,labels=names(Species_year),col=as.numeric(factor(ord.species)))
-abline(v=0)
-abline(h=0)
+plot(pca_first_rept$scores,type="n",xlab="FPC1",ylab="FPC2",bty="n",tcl=-0.2,las=1)
+text(pca_first_rept$scores,labels=colnames(t(mat_first)[,which(ord.species=="REPT")]),cex=0.8)
+abline(h=0,lty="dotted",col="gray70")
+abline(v=0,lty="dotted",col="gray70")
 
-plot(pca_first,harm=1)
-plot(pca_first,harm=2)
+plot(pca_first_rept,harm=1)
+plot(pca_first_rept,harm=2)
 
 pca_first_amph=pca.fd(fda_first_amph,nharm=5) # nharm = 5, 5 composantes principales, ACP toutes les espèces
 plot(pca_first_amph$scores,pch=21,type="n")
@@ -94,7 +95,7 @@ plot(pca_first_rept)
 
 
 #### Classification des espèces selon la forme des courbes ####
-classif_first_tot=hclust(dist(pca_first_tot$scores[,1:2]))
+classif_first_tot=hclust(dist(pca_first_rept$scores[,1:2]))
 plot(classif_first_tot,labels=names(Species_year))
 
 
@@ -118,7 +119,6 @@ mtext(text="(b)",font=2,at=1980,line=2)
 
 ope_cor_first=eval.ope(interval,myb,fda_first_rept$coef,cor=TRUE)
 contourplot(ope_cor_first)
-
 
 
 									
