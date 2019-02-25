@@ -139,7 +139,7 @@ evalsd=eval.fd(Tps_int,sd.fd(fd.tot)) # courbe sd de chaque variable
 par(mfcol=c(2,3))
 plot(Tps_int,evalmean[,,1],type="l",xlab="",ylab="Mean normed curve",lwd=2,main="Species Richness",ylim=c(0,1))
 mtext(at=1972,line=0.5,text="(a)",font=2)
-plot(Tps_int,evalsd[,1],type="l",xlab="Years",ylab="Standard deviation of normed curve",lwd=2)
+plot(Tps_int,evalsd[,1],type="l",xlab="Years",ylab="Standard deviation of the normed curve",lwd=2)
 mtext(at=1972,line=0.5,text="(d)",font=2)
 
 plot(Tps_int,evalmean[,,2],type="l",xlab="",ylab="",lwd=2,main="Abundance",ylim=c(0,1))
