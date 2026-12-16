@@ -7,8 +7,7 @@ require(fda)
 require(lattice)
 
 ## Data ##
-setwd("D:/PROJETS/PROJET_CIRCE/MS_BBS_shape_of_trends/functional_data_analysis/data")
-data=read.csv("Prodon_GCB_2017_Malpolon.csv",sep=";")
+data=read.csv("data/Prodon_GCB_2017_Malpolon.csv",sep=";")
 
 
 #### Tri ####
@@ -47,7 +46,7 @@ rm(vect)
 rownames(mat_first)=names(Species_year)
 colnames(mat_first)=names(Species_year[[1]])
 
-write.table(mat_first,file="data_for_univariate_analysis.txt",append=FALSE,sep="\t",row.names=T)
+#write.table(mat_first,file="data_for_univariate_analysis.txt",append=FALSE,sep="\t",row.names=T)
 
 #### Approximation des données ####
 interval=as.numeric(colnames(mat_first))
@@ -107,7 +106,7 @@ classif_first_rept=hclust(dist(pca_first_rept$scores[,1:2]))
 plot(classif_first_rept,labels=names(Species_year)[which(ord.species=="REPT")])
 
 ### Figure 2 ###
-source("eval.ope.R")
+source("functions/eval.ope.R")
 par(mfrow=c(2,1))
 mean_first=mean.fd(fda_first_rept)
 plot(interval,eval.fd(interval,mean_first),type="l",xlab="Years",ylab="Julian date",bty="l",las=1,lwd=2)

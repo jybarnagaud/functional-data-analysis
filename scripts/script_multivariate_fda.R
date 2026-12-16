@@ -7,14 +7,16 @@ require(fda)
 require(mclust)
 require(classInt)
 require(plotrix)
-require(rgdal)
+library(sf)
+library(ggplot2)
+library(maps)
+library(patchwork)
 
 ## Changement du répertoire de travail
-setwd("D:/PROJETS/PROJET_CIRCE/MS_BBS_shape_of_trends/Multivariate")
 
 ## Chargement des données et des coordonnées des routes
-data=readRDS("avifaune.rds")
-road=read.table("coords_807_rt.txt",header=TRUE)
+data=readRDS("data/avifaune.rds")
+road=read.table("data/coords_807_rt.txt",header=TRUE)
 
 ## Définition des constantes
 nbase=10 # nombre de bases max. Prendre volontairement plus de bases que l'optimal pour que la courbe soit plus influenc?e par le bruit
@@ -153,8 +155,8 @@ plot(Tps_int,evalsd[,3],type="l",xlab="Years",ylab="",lwd=2)
 mtext(at=1972,line=0.5,text="(f)",font=2)
 
 ## FPCA multivariée
-source(file = "FPCA.multi.R")
-source(file="plot.pca.multi.R")
+source(file = "functions/FPCA.multi.R")
+source(file="functions/plot.pca.multi.R")
 
 # pcatot=pca.fd(fd.abondance_tot,nharm=5)
 pcatot=fpca.multi(fd.tot,nharm=5) # un print qui v?rifie que l'acp est bien cod?e: v?rifie que les vecteurs propres sont norm?s ? 1 + composantes principales orthogonales 2 ? 2. Si les composantes sont orthogonales, leur produit est nul
@@ -330,47 +332,88 @@ text(q4[1],q4[2],pch=21,labels="site 4",col="red",pos=4)
 
 ######################################################
 ## Geographic spread of route score on the axes of the functional pca
-USA2<-readOGR(dsn="cb_2017_us_nation_20m",layer="cb_2017_us_nation_20m")
 
-# PC1
-par(mfrow=c(1,2))
-col <- findColours(classIntervals(pcatot$scores[,1], 100, style="quantile"),smoothColors("white",98,"#0C3269"))
-ray=(pcatot$scores[,1]-min(pcatot$scores[,1]))
-ray=ray/2
-plot(USA2,xlim=c(-125,-65),ylim=c(20,50), col="#E6E6E6", border="#AAAAAA",main="FPCA1")
-points(road[match(code,road[,1]),3],road[match(code,road[,1]),2],col=col,bg=col,pch=21,cex=ray)
+xy <- road[,c("Lati","Longi")]
+rownames(xy) <- road$coderoute
+scores123 <- pcatot$scores[,1:3]
+colnames(scores123) <- c("FPC1","FPC2","FPC3")
 
-# PC2
-col <- findColours(classIntervals(pcatot$scores[,2], 100, style="quantile"),smoothColors("white",98,"#0C3269"))
-ray=(pcatot$scores[,2]-min(pcatot$scores[,2]))
-ray=ray/2
-plot(USA2,xlim=c(-125,-65),ylim=c(20,50), col="#E6E6E6", border="#AAAAAA",main="FPCA2")
-points(road[match(code,road[,1]),3],road[match(code,road[,1]),2],col=col,bg=col,pch=21,cex=ray)
+# selon classif de l'article
+rmatch <- cbind(xy[code,],scores123)
+rmatch$classif <- NA
+rmatch[which(rmatch$FPC1<0 & rmatch$FPC2<0),"classif"] <- "rich losers"
+rmatch[which(rmatch$FPC1<0 & rmatch$FPC2>0),"classif"] <- "rich winners"
+rmatch[which(rmatch$FPC1>0 & rmatch$FPC2>0),"classif"] <- "poor winners"
+rmatch[which(rmatch$FPC1>0 & rmatch$FPC2<0),"classif"] <- "poor losers"
 
-# both
-col <- findColours(classIntervals(pcatot$scores[,2], 100, style="quantile"),smoothColors("white",98,"#0C3269"))
-ray=(pcatot$scores[,1]-min(pcatot$scores[,1]))
-ray=ray/2
-plot(USA2,xlim=c(-125,-65),ylim=c(20,50), col="#E6E6E6", border="#AAAAAA")
-points(road[match(code,road[,1]),3],road[match(code,road[,1]),2],col=col,bg=col,pch=21,cex=ray)
+mfpc.st <- st_as_sf(x = rmatch,coords = c("Longi","Lati"),crs= 4269)
+
+UScrop <-
+	st_crop(
+		USA2,
+		xmin = -130,
+		xmax = -60,
+		ymin = 25,
+		ymax = 50
+	)
+
+mfpc1.map <- ggplot() +
+	geom_sf(data = UScrop) +
+	theme_bw() +
+	geom_sf(data = mfpc.st, aes(
+		size = abs(FPC1),
+		color = sign(FPC1),
+		alpha = 0.5
+	))+ 
+	theme(legend.position = "none")+
+	theme(plot.margin = margin(0, 0, 0, 0, "pt"))
+
+mfpc2.map <- ggplot() +
+	geom_sf(data = UScrop) +
+	theme_bw() +
+	geom_sf(data = mfpc.st, aes(
+		size = abs(FPC2),
+		color = sign(FPC2),
+		alpha = 0.5
+	))+ 
+	theme(legend.position = "none")+
+	theme(plot.margin = margin(0, 0, 0, 0, "pt"))
+
+mfpc3.map <- ggplot() +
+	geom_sf(data = UScrop) +
+	theme_bw() +
+	geom_sf(data = mfpc.st, aes(
+		size = abs(FPC3),
+		color = sign(FPC3),
+		alpha = 0.5
+	))+ 
+	theme(legend.position = "none")+
+	theme(plot.margin = margin(0, 0, 0, 0, "pt"))
+
+mfpc4.map <- ggplot() +
+	theme_bw() +
+		geom_sf(data = UScrop) +
+	geom_sf(data = mfpc.st, aes(
+		color = classif,
+		alpha = 0.1
+	))+ 
+	guides(alpha="none",size = "none",color = guide_legend(override.aes = list(size = 2)))+
+	labs(color = "dynamics")+
+	scale_color_manual(values = c("rich losers" = "#31688e",
+																"rich winners"="#21918c",
+                                "poor losers"="#440154",
+                                "poor winners" = "#fde725")) +
+	theme(plot.margin = margin(0, 0, 0, 0, "pt"))
 
 
-
-# PC3
-#col <- findColours(classIntervals(pcatot$scores[,3], 100, style="quantile"),smoothColors("white",98,"#0C3269"))
-#ray=(pcatot$scores[,3]-min(pcatot$scores[,3]))
-#ray=ray/2
-#plot(USA2,xlim=c(-125,-65),ylim=c(20,50), col="#E6E6E6", border="#AAAAAA",main="FPCA3")
-#points(road[match(code,road[,1]),3],road[match(code,road[,1]),2],col=col,bg=col,pch=21,cex=ray)
-
+(mfpc4.map / mfpc1.map / mfpc2.map) + plot_annotation(tag_levels = "a")
+ggsave("outputs/map_mfpc.png", width = 20, height = 60, units = "cm")
 
 
 ## Classification des routes
 classif=Mclust(pcatot$scores[,1:2])
 ray=apply(classif$z,1,max)
 ray=ray
-plot(USA2,xlim=c(-125,-65),ylim=c(20,50), col="#E6E6E6", border="#AAAAAA")
-points(road[match(code,road[,1]),3],road[match(code,road[,1]),2],col=classif$classification,bg=classif$classification,pch=21,cex=ray)
 
 
 ## Rééchantillonnage pour représentation
@@ -416,6 +459,5 @@ eq3=t(apply(g3[,,3],1,quantile,c(0.025,0.25,0.5,0.75,0.975)))
 matplot(Tps_int,eq3,col="black",lty=c(3,2,1,2,3),type="l")
 lines(Tps_int,colMeans(t(g3[,,3])),col="red")
 par(mfrow=c(1,1))
-
 
 
